@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ricevute - Ludi Formiginesi</title>
+    <!-- Libreria per trasformare l'HTML in immagine da mandare su WhatsApp -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #1a3c34; /* Verde scuro */
+            --accent-color: #e67e22; /* Arancione per i bottoni */
+            --text-color: #333;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: #fff;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            width: 100%;
+            max-width: 500px;
+        }
+        h1 {
+            text-align: center;
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+        /* Sezione Modulo di Compilazione */
+        .form-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        .input-group {
+            margin-bottom: 15px;
+        }
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+        .row {
+            display: flex;
+            gap: 10px;
+        }
+        .row .input-group {
+            flex: 1;
+        }
+        
+        /* Sezione Ricevuta (quella che diventerà l'immagine) */
+        .receipt-wrapper {
+            background-color: #fff;
+            color: var(--text-color);
+            padding: 30px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            position: relative;
+        }
+        /* Effetto bordo seghettato tipo scontrino (opzionale ma carino) */
+        .receipt-wrapper::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 0;
+            width: 100%;
+            height: 10px;
+            background: radial-gradient(circle, transparent, transparent 50%, #fff 50%, #fff 100%) 0 0 / 20px 20px repeat-x;
+        }
+        .r-header {
+            text-align: center;
+            border-bottom: 2px dashed #ccc;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        .r-header h2 {
+            margin: 0;
+            color: var(--bg-color);
+            font-size: 20px;
+        }
+        .r-header p {
+            margin: 5px 0 0 0;
+            font-size: 13px;
+            color: #666;
+        }
+        .r-body p {
+            margin: 10px 0;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+        .r-body strong {
+            color: var(--bg-color);
+        }
+        .r-footer {
+            margin-top: 30px;
+            text-align: right;
+            font-size: 14px;
+            font-style: italic;
+        }
+
+        /* Pulsante Download */
+        button.download-btn {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 15px;
+            width: 100%;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            transition: background 0.3s;
+        }
+        button.download-btn:hover {
+            background-color: #d35400;
+        }
+        button.download-btn:active {
+            transform: translateY(2px);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>♟️ Back Office - Ricevute</h1>
+
+    <!-- MODULO DATI -->
+    <div class="form-card">
+        <div class="row">
+            <div class="input-group">
+                <label>N° Ricevuta</label>
+                <input type="text" id="nRicevuta" value="01/2027" oninput="aggiornaRicevuta()">
+            </div>
+            <div class="input-group">
+                <label>Data</label>
+                <input type="date" id="dataPagamento" oninput="aggiornaRicevuta()">
+            </div>
+        </div>
+        <div class="input-group">
+            <label>Nome e Cognome Socio</label>
+            <input type="text" id="nomeSocio" placeholder="Es. Mario Rossi" oninput="aggiornaRicevuta()">
+        </div>
+        <div class="input-group">
+            <label>Importo Versato (€)</label>
+            <input type="number" id="importo" placeholder="Es. 30" oninput="aggiornaRicevuta()">
+        </div>
+        <div class="input-group">
+            <label>Causale</label>
+            <input type="text" id="causale" value="Quota associativa e tesseramento FSI anno 2027" oninput="aggiornaRicevuta()">
+        </div>
+    </div>
+
+    <!-- RICEVUTA DA ESPORTARE -->
+    <div id="ricevuta-export" class="receipt-wrapper">
+        <div class="r-header">
+            <h2>ASD Circolo Scacchi G. Barbieri</h2>
+            <p>Sezione: Circolo Scacchi dei Ludi Formiginesi</p>
+            <p>Codice Fiscale: 93032510369</p>
+        </div>
+        <div class="r-body">
+            <p><strong>Ricevuta N°:</strong> <span id="outRicevuta">01/2027</span></p>
+            <p><strong>Data:</strong> <span id="outData"></span></p>
+            <p>Si attesta di aver ricevuto dal Sig./Sig.ra:<br>
+            <strong><span id="outSocio">____________________</span></strong></p>
+            <p>La somma di: <strong>€ <span id="outImporto">0,00</span></strong></p>
+            <p><strong>Causale:</strong><br> <span id="outCausale">Quota associativa e tesseramento FSI anno 2027</span></p>
+        </div>
+        <div class="r-footer">
+            Il Segretario / Tesoriere<br>
+            <strong>Jiazhuang Vandelli</strong>
+        </div>
+    </div>
+
+    <!-- PULSANTE -->
+    <button class="download-btn" onclick="scaricaRicevuta()">📸 Scarica Immagine per WhatsApp</button>
+</div>
+
+<script>
+    // Imposta la data di oggi in automatico all'apertura
+    document.addEventListener("DOMContentLoaded", () => {
+        const oggi = new Date().toISOString().split('T')[0];
+        document.getElementById("dataPagamento").value = oggi;
+        aggiornaRicevuta();
+    });
+
+    // Aggiorna l'anteprima in tempo reale mentre scrivi
+    function aggiornaRicevuta() {
+        document.getElementById("outRicevuta").textContent = document.getElementById("nRicevuta").value || "____";
+        
+        // Formatta la data in formato italiano (GG/MM/AAAA)
+        const dataInput = document.getElementById("dataPagamento").value;
+        if(dataInput) {
+            const dateObj = new Date(dataInput);
+            const dataIta = dateObj.toLocaleDateString('it-IT');
+            document.getElementById("outData").textContent = dataIta;
+        } else {
+            document.getElementById("outData").textContent = "____";
+        }
+
+        document.getElementById("outSocio").textContent = document.getElementById("nomeSocio").value || "____________________";
+        document.getElementById("outImporto").textContent = document.getElementById("importo").value ? parseFloat(document.getElementById("importo").value).toFixed(2).replace('.', ',') : "0,00";
+        document.getElementById("outCausale").textContent = document.getElementById("causale").value || "____________________";
+    }
+
+    // Trasforma l'HTML in immagine e fa partire il download
+    function scaricaRicevuta() {
+        const nodoRicevuta = document.getElementById("ricevuta-export");
+        const nomeSocio = document.getElementById("nomeSocio").value || "Socio";
+        const nRicevuta = document.getElementById("nRicevuta").value.replace('/', '-');
+
+        // html2canvas "fotografa" il div
+        html2canvas(nodoRicevuta, { scale: 2 }).then(canvas => {
+            const link = document.createElement("a");
+            link.download = `Ricevuta_${nRicevuta}_${nomeSocio}.png`;
+            link.href = canvas.toDataURL("image/png");
+            link.click();
+        });
+    }
+</script>
+
+</body>
+</html>
